@@ -1,8 +1,14 @@
 <mujoco model="ur5_asset">
   <mesh name="ur5_base" content_type="model/stl" file="../meshes/ur5/collision/base.stl" />
   <mesh name="ur5_shoulder" content_type="model/stl" file="../meshes/ur5/collision/shoulder.stl" />
-  <mesh name="ur5_upperarm" content_type="model/stl" file="../meshes/ur5/collision/upperarm.stl" />
-  <mesh name="ur5_forearm" content_type="model/stl" file="../meshes/ur5/collision/forearm.stl" />
+  <!-- MuJoCo collides each mesh as its convex hull. The upper arm and forearm are a tube between two joint housings, so their single hulls fill space the real links leave free; these convex parts (CoACD, threshold 0.05) of collision/upperarm.stl and collision/forearm.stl contain the original meshes and follow their shape. -->
+  <mesh name="ur5_upperarm_0" content_type="model/stl" file="../meshes/ur5/collision/convex/upperarm_0.stl" />
+  <mesh name="ur5_upperarm_1" content_type="model/stl" file="../meshes/ur5/collision/convex/upperarm_1.stl" />
+  <mesh name="ur5_upperarm_2" content_type="model/stl" file="../meshes/ur5/collision/convex/upperarm_2.stl" />
+  <mesh name="ur5_forearm_0" content_type="model/stl" file="../meshes/ur5/collision/convex/forearm_0.stl" />
+  <mesh name="ur5_forearm_1" content_type="model/stl" file="../meshes/ur5/collision/convex/forearm_1.stl" />
+  <mesh name="ur5_forearm_2" content_type="model/stl" file="../meshes/ur5/collision/convex/forearm_2.stl" />
+  <mesh name="ur5_forearm_3" content_type="model/stl" file="../meshes/ur5/collision/convex/forearm_3.stl" />
   <mesh name="ur5_wrist1" content_type="model/stl" file="../meshes/ur5/collision/wrist1.stl" />
   <mesh name="ur5_wrist2" content_type="model/stl" file="../meshes/ur5/collision/wrist2.stl" />
   <mesh name="ur5_wrist3" content_type="model/stl" file="../meshes/ur5/collision/wrist3.stl" />

@@ -7,15 +7,27 @@
     <include file="../../common/ur5_mujoco/components/ur5_asset.xml"></include>
   </asset>
 
+  <!-- Only links joined by a joint are excluded: their meshes overlap or nearly touch at the shared joint housing at every joint angle, which the real arm's bearing never turns into contact. MuJoCo skips parent/child pairs already, except where the parent is welded to the world: base/shoulder sit 3 mm apart at every pan angle, inside the 4 mm contact distance (each geom's 2 mm margin), and that contact braked the shoulder pan joint. Every other link pair collides. -->
+  <contact>
+    <exclude body1="ur_arm1_base_link" body2="ur_arm1_base_link_inertia" />
+    <exclude body1="ur_arm1_base_link_inertia" body2="ur_arm1_shoulder_link" />
+    <exclude body1="ur_arm1_shoulder_link" body2="ur_arm1_upper_arm_link" />
+    <exclude body1="ur_arm1_upper_arm_link" body2="ur_arm1_forearm_link" />
+    <exclude body1="ur_arm1_forearm_link" body2="ur_arm1_wrist_1_link" />
+    <exclude body1="ur_arm1_wrist_1_link" body2="ur_arm1_wrist_2_link" />
+    <exclude body1="ur_arm1_wrist_2_link" body2="ur_arm1_wrist_3_link" />
+    <exclude body1="ur_arm2_base_link" body2="ur_arm2_base_link_inertia" />
+    <exclude body1="ur_arm2_base_link_inertia" body2="ur_arm2_shoulder_link" />
+    <exclude body1="ur_arm2_shoulder_link" body2="ur_arm2_upper_arm_link" />
+    <exclude body1="ur_arm2_upper_arm_link" body2="ur_arm2_forearm_link" />
+    <exclude body1="ur_arm2_forearm_link" body2="ur_arm2_wrist_1_link" />
+    <exclude body1="ur_arm2_wrist_1_link" body2="ur_arm2_wrist_2_link" />
+    <exclude body1="ur_arm2_wrist_2_link" body2="ur_arm2_wrist_3_link" />
+  </contact>
+
   <worldbody>
     <include file="components/dual_ur5_body.xml"></include>
   </worldbody>
-
-  <!-- The base and shoulder meshes are within the contact margin in every pose. MuJoCo does not skip this parent-child contact because the base is fixed to the world, and its friction would brake the shoulder pan joint. -->
-  <contact>
-    <exclude body1="ur_arm1_base_link_inertia" body2="ur_arm1_shoulder_link"/>
-    <exclude body1="ur_arm2_base_link_inertia" body2="ur_arm2_shoulder_link"/>
-  </contact>
 
   <!-- Torque motors, one per joint. ctrlrange matches the effort limits in ur5.ros2_control.xacro, which are the UR5's specs: 150 N m for the shoulder and elbow, 28 N m for the wrists. -->
   <actuator>
