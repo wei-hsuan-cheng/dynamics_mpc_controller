@@ -105,6 +105,18 @@ inverse_dynamics_mpc_controller:
 
         model_settings:
           recompileLibraries: true
+
+          ##### Drivetrain: rotor inertia reflected to each joint and joint friction #####
+          # Values of the MuJoCo model (joint armature, frictionloss, damping). Friction law:
+          # tau_f = (fc + kc*|g|)*tanh(v/eps) + fv*v + as*exp(-(v/vs)^2)*tanh(v/eps)
+          rotorReflectedInertia: [0.02, 0.02, 0.02, 0.02, 0.02, 0.02] # [kg m^2]
+          jointFriction:
+            coulombEpsilon: 0.01 # [rad/s]
+            fc: [0.05, 0.05, 0.05, 0.05, 0.05, 0.05] # Coulomb [Nm]
+            fv: [0.2, 0.2, 0.2, 0.2, 0.2, 0.2] # viscous [Nm/(rad/s)]
+            kc: [0.0, 0.0, 0.0, 0.0, 0.0, 0.0] # load-dependent Coulomb [-]
+            as: [0.0, 0.0, 0.0, 0.0, 0.0, 0.0] # Stribeck amplitude [Nm]
+            vs: [0.2, 0.2, 0.2, 0.2, 0.2, 0.2] # Stribeck velocity [rad/s]
           
           ##### wrenchInRNEA #####
           # false: u=[jointAcceleration, jointTorque], RNEA-tau=0
@@ -146,7 +158,7 @@ inverse_dynamics_mpc_controller:
           sqpIteration: 1
           deltaTol: 1e-4
           costTol: 1e-4
-          g_max: 1e-2
+          g_max: 1.0 # line search: 1e-2 rejects most steps with Coulomb friction (steep tanh) and one iteration per cycle
           g_min: 1e-6
           inequalityConstraintMu: 0.1
           inequalityConstraintDelta: 5.0
@@ -368,6 +380,18 @@ forward_dynamics_mpc_controller:
 
         model_settings:
           recompileLibraries: true
+
+          ##### Drivetrain: rotor inertia reflected to each joint and joint friction #####
+          # Values of the MuJoCo model (joint armature, frictionloss, damping). Friction law:
+          # tau_f = (fc + kc*|g|)*tanh(v/eps) + fv*v + as*exp(-(v/vs)^2)*tanh(v/eps)
+          rotorReflectedInertia: [0.02, 0.02, 0.02, 0.02, 0.02, 0.02] # [kg m^2]
+          jointFriction:
+            coulombEpsilon: 0.05 # [rad/s]; friction is in the integrated dynamics here, 0.01 is too stiff for sqp.dt
+            fc: [0.05, 0.05, 0.05, 0.05, 0.05, 0.05] # Coulomb [Nm]
+            fv: [0.2, 0.2, 0.2, 0.2, 0.2, 0.2] # viscous [Nm/(rad/s)]
+            kc: [0.0, 0.0, 0.0, 0.0, 0.0, 0.0] # load-dependent Coulomb [-]
+            as: [0.0, 0.0, 0.0, 0.0, 0.0, 0.0] # Stribeck amplitude [Nm]
+            vs: [0.2, 0.2, 0.2, 0.2, 0.2, 0.2] # Stribeck velocity [rad/s]
 
         ddp:
           algorithm: SLQ # SLQ | ILQR

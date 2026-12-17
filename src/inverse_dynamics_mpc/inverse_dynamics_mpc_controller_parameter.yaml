@@ -170,8 +170,56 @@ inverse_dynamics_mpc_controller:
         recompileLibraries: {
           type: bool,
           default_value: true,
-          description: "Force recompilation of generated CppAD libraries"
+          description: "Force recompilation of generated CppAD libraries. Needed after changing rotorReflectedInertia or turning jointFriction (or its kc) on or off"
         }
+
+        rotorReflectedInertia: {
+          type: double_array,
+          default_value: [],
+          description: "Rotor inertia reflected to each joint [kg m^2], in the order of the Pinocchio model; added on the joint diagonal by RNEA, CRBA and ABA. Empty = none"
+        }
+
+        # Joint friction, in the order of the Pinocchio model; an empty array = zero. Law:
+        #   tau_f = (fc + kc*|g|) * tanh(v/coulombEpsilon) + fv*v + as*exp(-(v/vs)^2) * tanh(v/coulombEpsilon)
+        jointFriction:
+          coulombEpsilon: {
+            type: double,
+            default_value: 0.01,
+            description: "Coulomb friction width epsilon in fc * tanh(v / epsilon) [rad/s]. The MPC sees the slope fc / epsilon at rest: a small value is harder to solve",
+            validation: {
+              gt: [0.0]
+            }
+          }
+
+          fc: {
+            type: double_array,
+            default_value: [],
+            description: "Zero-load Coulomb friction coefficient [Nm]"
+          }
+
+          fv: {
+            type: double_array,
+            default_value: [],
+            description: "Viscous friction coefficient [Nm/(rad/s)]"
+          }
+
+          kc: {
+            type: double_array,
+            default_value: [],
+            description: "Load-dependent Coulomb coefficient (dimensionless). Multiplies the gravity torque |g(q)| [Nm]"
+          }
+
+          as: {
+            type: double_array,
+            default_value: [],
+            description: "Stribeck amplitude [Nm]: friction above fc at low speed"
+          }
+
+          vs: {
+            type: double_array,
+            default_value: [],
+            description: "Stribeck velocity [rad/s], > 0: width of the Stribeck term. Empty = 0.2"
+          }
 
         wrenchInRNEA: {
           type: bool,

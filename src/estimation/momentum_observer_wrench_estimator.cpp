@@ -26,10 +26,13 @@ constexpr double kNumericalEpsilon = 1.0e-12;
 MomentumObserverWrenchEstimator::MomentumObserverWrenchEstimator(
   const pinocchio::Model& model,
   pinocchio::FrameIndex endEffectorFrameId,
+  const JointFriction& jointFriction,
   MomentumObserverWrenchEstimatorSettings settings)
 : model_(model),
   data_(model_),
   end_effector_frame_id_(endEffectorFrameId),
+  friction_parameters_(jointFriction.getParameters()),
+  friction_load_dependent_(jointFriction.loadDependent()),
   settings_(std::move(settings)),
   filtered_velocity_(Eigen::VectorXd::Zero(model_.nv)),
   generalized_momentum_(Eigen::VectorXd::Zero(model_.nv)),
@@ -102,6 +105,9 @@ void MomentumObserverWrenchEstimator::updateModelTerms(const Eigen::VectorXd& q)
   const Eigen::VectorXd gravity = pinocchio::computeGeneralizedGravity(model_, data_, q);
   pinocchio::computeCoriolisMatrix(model_, data_, q, filtered_velocity_);
   beta_.noalias() = gravity - data_.C.transpose() * filtered_velocity_;
+  // The measured motor torque also overcomes the joint friction, which is not an external torque.
+  beta_ += computeJointFrictionTorque<double>(
+    model_, data_, q, filtered_velocity_, friction_parameters_, friction_load_dependent_);
 
   ee_jacobian_.setZero();
   pinocchio::computeFrameJacobian(

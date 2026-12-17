@@ -17,6 +17,7 @@
 
 #include "dynamics_mpc_controller/common/constraint/dynamic_obstacles.hpp"
 #include "dynamics_mpc_controller/common/constraint/dynamics_self_collision_constraint.hpp"
+#include "dynamics_mpc_controller/common/joint_friction.hpp"
 #include "dynamics_mpc_controller/inverse_dynamics_mpc/inverse_dynamics_mpc_model.hpp"
 #include "dynamics_mpc_controller/inverse_dynamics_mpc_controller_parameters.hpp"
 
@@ -46,6 +47,7 @@ public:
 
   const ocs2::RolloutBase& getRollout() const { return *rollout_ptr_; }
   const ocs2::PinocchioInterface& getPinocchioInterface() const { return *pinocchio_interface_ptr_; }
+  const JointFriction& getJointFriction() const { return joint_friction_; }
   const InverseDynamicsMpcModel& getInverseDynamicsMpcModel() const { return inverse_dynamics_model_; }
   const std::string& defaultEeMotionTwistFrame() const { return default_ee_motion_twist_frame_; }
   const std::string& defaultEeWrenchFrame() const { return default_ee_wrench_frame_; }
@@ -82,6 +84,12 @@ public:
     const ocs2::vector_t& a,
     const ocs2::vector_t& eeWrenchEnvOnRobot) const;
 
+  // Friction torque tau_f(q, v) of the joint friction model (model_settings.jointFriction).
+  ocs2::vector_t computeFrictionTorque(
+    const ocs2::vector_t& q,
+    const ocs2::vector_t& v) const;
+
+  // C(q, v) v + g(q), without friction.
   ocs2::vector_t computeNonlinearEffects(
     const ocs2::vector_t& q,
     const ocs2::vector_t& v) const;
@@ -102,6 +110,7 @@ private:
   std::unique_ptr<ocs2::RolloutBase> rollout_ptr_;
   std::unique_ptr<ocs2::Initializer> initializer_ptr_;
   std::unique_ptr<ocs2::PinocchioInterface> pinocchio_interface_ptr_;
+  JointFriction joint_friction_;
 
   InverseDynamicsMpcModel inverse_dynamics_model_;
   std::string default_ee_motion_twist_frame_{"ee"};

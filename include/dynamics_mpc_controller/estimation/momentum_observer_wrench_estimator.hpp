@@ -5,6 +5,8 @@
 #include <pinocchio/multibody/data.hpp>
 #include <pinocchio/multibody/model.hpp>
 
+#include "dynamics_mpc_controller/common/joint_friction.hpp"
+
 namespace dynamics_mpc_controller::estimation
 {
 
@@ -38,6 +40,7 @@ public:
   MomentumObserverWrenchEstimator(
     const pinocchio::Model& model,
     pinocchio::FrameIndex endEffectorFrameId,
+    const JointFriction& jointFriction,
     MomentumObserverWrenchEstimatorSettings settings);
 
   void reset(
@@ -65,6 +68,8 @@ private:
   pinocchio::Model model_;
   pinocchio::Data data_;
   pinocchio::FrameIndex end_effector_frame_id_;
+  Eigen::VectorXd friction_parameters_;  // JointFriction::getParameters(); empty without friction
+  bool friction_load_dependent_{false};
   MomentumObserverWrenchEstimatorSettings settings_;
 
   bool initialized_{false};

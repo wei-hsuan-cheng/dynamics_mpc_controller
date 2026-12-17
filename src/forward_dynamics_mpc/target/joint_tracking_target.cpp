@@ -262,9 +262,11 @@ ForwardJointTrackingTarget::TargetTrajectories ForwardJointTrackingTarget::fromM
       }
     }
 
-    ocs2::vector_t input = interface_.computeNonlinearEffects(
+    // Torque that keeps the reference velocity: C(q, v) v + g(q) + friction.
+    ocs2::vector_t input = interface_.computeRneaTorque(
       model.getJointPosition(state),
-      model.getJointVelocity(state));
+      model.getJointVelocity(state),
+      ocs2::vector_t::Zero(static_cast<Eigen::Index>(n)));
 
     if (!msg.joint_torque_trajectory.empty()) {
       const ocs2::vector_t raw_torque =

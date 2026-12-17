@@ -8,6 +8,8 @@
 #include <ocs2_pinocchio_interface/PinocchioInterface.h>
 #include <pinocchio/multibody/fwd.hpp>
 
+#include "dynamics_mpc_controller/common/joint_friction.hpp"
+
 namespace dynamics_mpc_controller
 {
 
@@ -19,6 +21,7 @@ public:
     const ocs2::PinocchioInterface& pinocchioInterface,
     pinocchio::FrameIndex endEffectorFrameId,
     std::size_t jointDim,
+    const JointFriction& jointFriction,
     const std::string& modelName,
     const std::string& modelFolder = "/tmp/ocs2",
     bool recompileLibraries = true,
@@ -32,6 +35,10 @@ public:
   }
 
   std::size_t getNumConstraints(ocs2::scalar_t time) const override;
+  ocs2::vector_t getParameters(ocs2::scalar_t, const ocs2::PreComputation&) const override
+  {
+    return friction_parameters_;
+  }
 
 private:
   InverseDynamicsRneaWithEeWrenchConstraintCppAd(
@@ -46,6 +53,8 @@ private:
   ocs2::PinocchioInterfaceCppAd pinocchio_interface_cpp_ad_;
   pinocchio::FrameIndex end_effector_frame_id_{0};
   std::size_t joint_dim_{0};
+  ocs2::vector_t friction_parameters_;  // JointFriction::getParameters(); empty without friction
+  bool friction_load_dependent_{false};
 };
 
 }  // namespace dynamics_mpc_controller

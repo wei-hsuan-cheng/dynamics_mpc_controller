@@ -97,6 +97,44 @@ $$
 
 If no target input is provided with the expected dimension, the input reference is zero.
 
+## Drivetrain: Reflected Inertia and Joint Friction
+
+Both controllers use the same drivetrain model, set in `model_settings`:
+
+- `rotorReflectedInertia` $I_a$ is the rotor inertia reflected to each joint. It is Pinocchio's `model.armature`, so RNEA and ABA use $M(q)+\operatorname{diag}(I_a)$.
+- `jointFriction` is a sliding friction law (Coulomb, load-dependent, viscous, Stribeck), implemented once in [joint_friction.hpp](../include/dynamics_mpc_controller/common/joint_friction.hpp):
+
+$$
+\tau_{f,j}(q,v)
+=
+\big(f_{c,j} + k_{c,j}\,|g_j(q)|\big)\tanh\!\left(\frac{v_j}{\varepsilon}\right)
++ f_{v,j}\,v_j
++ a_{s,j}\,e^{-(v_j/v_{s,j})^2}\tanh\!\left(\frac{v_j}{\varepsilon}\right).
+$$
+
+$f_c$ is Coulomb, $k_c$ load-dependent, $f_v$ viscous friction, and $a_s, v_s$ are the Stribeck amplitude and speed.
+All values default to zero, which gives the model without friction. The momentum-observer wrench estimator subtracts the same $\tau_f$ from the measured torque.
+The breakaway torque at rest is not modeled, because $\tau_f(0)=0$.
+
+$\varepsilon$ is `coulombEpsilon`. The MPC sees the slope $(f_c+a_s)/\varepsilon$ at rest. In the forward dynamics MPC this slope is inside the integrated dynamics, so it needs a larger $\varepsilon$ for the same `sqp.dt`.
+
+Settings to check when friction is on:
+
+- **`sqp.g_max` (inverse dynamics MPC).** This is the constraint violation above which the SQP line search only accepts steps that reduce the violation. With `sqpIteration: 1`, one step across the steep part of $\tanh(v/\varepsilon)$ leaves a small $\tau_f$ error in the RNEA equality. At `g_max: 1e-2` most steps were rejected and the UR5 reached only 10-20 % of a 0.5 Hz joint sine; at `g_max: 1.0` it tracks as with five iterations per cycle. The UR5 configurations use `1.0`.
+- **Generated libraries.** Set `recompileLibraries: true` after changing `rotorReflectedInertia`, or after turning `jointFriction` or its $k_c$ on or off. The friction coefficients themselves are parameters and need no recompilation.
+- **No friction.** Omit the parameters or use zeros. ROS 2 rejects an explicit empty list (`fc: []`).
+
+Example (UR5, the values of its MuJoCo model: `armature`, `frictionloss`, `damping`):
+
+```yaml
+model_settings:
+  rotorReflectedInertia: [0.02, 0.02, 0.02, 0.02, 0.02, 0.02]  # [kg m^2]
+  jointFriction:
+    coulombEpsilon: 0.01                         # [rad/s]
+    fc: [0.05, 0.05, 0.05, 0.05, 0.05, 0.05]     # [Nm]
+    fv: [0.2, 0.2, 0.2, 0.2, 0.2, 0.2]           # [Nm/(rad/s)]
+```
+
 ## Inverse Dynamics MPC
 
 ### Input
@@ -163,7 +201,7 @@ Without end-effector wrench:
 $$
 h_\mathrm{RNEA}(x,u)
 =
-\operatorname{RNEA}(q,v,a) - \tau
+\operatorname{RNEA}(q,v,a) + \tau_f(q,v) - \tau
 = 0 .
 $$
 
@@ -172,7 +210,7 @@ With end-effector wrench:
 $$
 h_\mathrm{RNEA+wrench}(x,u)
 =
-\operatorname{RNEA}(q,v,a)
+\operatorname{RNEA}(q,v,a) + \tau_f(q,v)
 - J_\mathrm{ee}(q)^\top F_\mathrm{ee}
 - \tau
 = 0 .
@@ -240,7 +278,7 @@ $$
 =
 \begin{bmatrix}
 v \\
-\operatorname{ABA}(q,v,\tau)
+\operatorname{ABA}(q,v,\tau-\tau_f(q,v))
 \end{bmatrix}.
 $$
 

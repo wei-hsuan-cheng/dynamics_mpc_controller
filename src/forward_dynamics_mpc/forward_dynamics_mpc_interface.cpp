@@ -282,7 +282,8 @@ void ForwardDynamicsMpcInterface::setupPinocchio(const Params& parameters)
   pinocchio_interface_ptr_ = std::make_unique<ocs2::PinocchioInterface>(
     pinocchio_utils::createPinocchioInterface(
       parameters.paths.urdfFile,
-      remove_joint_names));
+      remove_joint_names,
+      parameters.ocs2.task.model_settings.rotorReflectedInertia));
 
   const auto& model = pinocchio_interface_ptr_->getModel();
   if (model.nq != model.nv) {
@@ -292,6 +293,16 @@ void ForwardDynamicsMpcInterface::setupPinocchio(const Params& parameters)
   if (model.nv <= 0) {
     throw std::runtime_error("[ForwardDynamicsMpcInterface] Pinocchio model has no velocity DOFs.");
   }
+
+  const auto& friction = parameters.ocs2.task.model_settings.jointFriction;
+  joint_friction_ = JointFriction::create(
+    static_cast<std::size_t>(model.nv),
+    friction.fc,
+    friction.fv,
+    friction.kc,
+    friction.as,
+    friction.vs,
+    friction.coulombEpsilon);
 
   const auto joint_dim = static_cast<std::size_t>(model.nv);
   const std::string requested_ee_frame_name = parameters.ocs2.task.model_information.endEffectorFrame;
@@ -431,6 +442,7 @@ void ForwardDynamicsMpcInterface::setupOptimalControlProblem(const Params& param
   problem_.dynamicsPtr = std::make_unique<ForwardDynamicsAbaDynamicsAD>(
     *pinocchio_interface_ptr_,
     n,
+    joint_friction_,
     "forward_dynamics_aba",
     parameters.paths.libFolder,
     recompile_libraries,
@@ -571,7 +583,8 @@ void ForwardDynamicsMpcInterface::setupOptimalControlProblem(const Params& param
   rollout_ptr_ = std::make_unique<ocs2::TimeTriggeredRollout>(*problem_.dynamicsPtr, rollout_settings);
   initializer_ptr_ = std::make_unique<ForwardDynamicsInitializer>(
     *pinocchio_interface_ptr_,
-    forward_dynamics_model_);
+    forward_dynamics_model_,
+    joint_friction_);
 }
 
 double ForwardDynamicsMpcInterface::computeMinimumSelfCollisionDistance(
@@ -593,7 +606,8 @@ ocs2::vector_t ForwardDynamicsMpcInterface::computeForwardDynamics(
   if (q.size() != model.nq || v.size() != model.nv || tau.size() != model.nv) {
     throw std::invalid_argument("Forward-dynamics q, v, or tau dimension does not match the Pinocchio model.");
   }
-  return pinocchio::aba(model, data, q, v, tau);
+  const ocs2::vector_t tau_rigid_body = tau - computeFrictionTorque(q, v);
+  return pinocchio::aba(model, data, q, v, tau_rigid_body);
 }
 
 ocs2::vector_t ForwardDynamicsMpcInterface::computeRneaTorque(
@@ -606,7 +620,21 @@ ocs2::vector_t ForwardDynamicsMpcInterface::computeRneaTorque(
   if (q.size() != model.nq || v.size() != model.nv || a.size() != model.nv) {
     throw std::invalid_argument("Inverse-dynamics q, v, or a dimension does not match the Pinocchio model.");
   }
-  return pinocchio::rnea(model, data, q, v, a);
+  const ocs2::vector_t rnea_torque = pinocchio::rnea(model, data, q, v, a);
+  return rnea_torque + computeFrictionTorque(q, v);
+}
+
+ocs2::vector_t ForwardDynamicsMpcInterface::computeFrictionTorque(
+  const ocs2::vector_t& q,
+  const ocs2::vector_t& v) const
+{
+  return computeJointFrictionTorque<ocs2::scalar_t>(
+    pinocchio_interface_ptr_->getModel(),
+    pinocchio_interface_ptr_->getData(),
+    q,
+    v,
+    joint_friction_.getParameters(),
+    joint_friction_.loadDependent());
 }
 
 ocs2::vector_t ForwardDynamicsMpcInterface::computeNonlinearEffects(

@@ -10,9 +10,11 @@ namespace dynamics_mpc_controller
 
 ForwardDynamicsInitializer::ForwardDynamicsInitializer(
   const ocs2::PinocchioInterface& pinocchioInterface,
-  ForwardDynamicsMpcModel model)
+  ForwardDynamicsMpcModel model,
+  JointFriction jointFriction)
 : pinocchio_interface_(pinocchioInterface),
-  model_(std::move(model))
+  model_(std::move(model)),
+  joint_friction_(std::move(jointFriction))
 {
 }
 
@@ -37,7 +39,9 @@ void ForwardDynamicsInitializer::compute(
 
   auto& data = pinocchio_interface_.getData();
   const auto& pinocchio_model = pinocchio_interface_.getModel();
-  const ocs2::vector_t torque = pinocchio::rnea(pinocchio_model, data, q, v, acceleration);
+  ocs2::vector_t torque = pinocchio::rnea(pinocchio_model, data, q, v, acceleration);
+  torque += computeJointFrictionTorque<ocs2::scalar_t>(
+    pinocchio_model, data, q, v, joint_friction_.getParameters(), joint_friction_.loadDependent());
 
   input = torque;
 

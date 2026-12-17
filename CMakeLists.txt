@@ -66,6 +66,7 @@ add_library(${PROJECT_NAME} SHARED
   src/common/cost/ee_motion_tracking_cost.cpp
   src/common/cost/input_tracking_cost.cpp
   src/common/cost/joint_tracking_cost.cpp
+  src/common/joint_friction.cpp
   src/common/pinocchio_utils.cpp
   src/diagnostics/mpc_policy_publisher.cpp
   src/estimation/momentum_observer_wrench_estimator.cpp

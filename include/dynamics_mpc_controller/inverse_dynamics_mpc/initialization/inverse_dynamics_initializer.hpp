@@ -7,6 +7,7 @@
 #include <ocs2_core/initialization/Initializer.h>
 #include <ocs2_pinocchio_interface/PinocchioInterface.h>
 
+#include "dynamics_mpc_controller/common/joint_friction.hpp"
 #include "dynamics_mpc_controller/inverse_dynamics_mpc/inverse_dynamics_mpc_model.hpp"
 
 namespace dynamics_mpc_controller
@@ -17,7 +18,8 @@ class InverseDynamicsInitializer final : public ocs2::Initializer
 public:
   InverseDynamicsInitializer(
     const ocs2::PinocchioInterface& pinocchioInterface,
-    InverseDynamicsMpcModel model);
+    InverseDynamicsMpcModel model,
+    JointFriction jointFriction);
 
   ~InverseDynamicsInitializer() override = default;
   InverseDynamicsInitializer* clone() const override;
@@ -34,6 +36,7 @@ private:
 
   ocs2::PinocchioInterface pinocchio_interface_;
   InverseDynamicsMpcModel model_;
+  JointFriction joint_friction_;
 };
 
 }  // namespace dynamics_mpc_controller

@@ -290,6 +290,7 @@ bool InverseDynamicsMpcController::configure_mpc_ocs2()
       wrench_estimator_ = std::make_unique<estimation::MomentumObserverWrenchEstimator>(
         interface_->getPinocchioInterface().getModel(),
         model.endEffectorFrameId(),
+        interface_->getJointFriction(),
         std::move(settings));
     } catch (const std::exception& e) {
       RCLCPP_ERROR(
