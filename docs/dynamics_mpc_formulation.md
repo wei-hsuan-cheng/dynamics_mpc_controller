@@ -101,7 +101,7 @@ If no target input is provided with the expected dimension, the input reference 
 
 Both controllers use the same drivetrain model, set in `model_settings`:
 
-- `rotorReflectedInertia` $I_a$ is the rotor inertia reflected to each joint. It is Pinocchio's `model.armature`, so RNEA and ABA use $M(q)+\operatorname{diag}(I_a)$.
+- `armature` $I_a$ is the reflected inertia of each joint. It is Pinocchio's `model.armature`, so RNEA and ABA use $M(q)+\operatorname{diag}(I_a)$.
 - `jointFriction` is a sliding friction law (Coulomb, load-dependent, viscous, Stribeck), implemented once in [joint_friction.hpp](../include/dynamics_mpc_controller/common/joint_friction.hpp):
 
 $$
@@ -121,14 +121,14 @@ $\varepsilon$ is `coulombEpsilon`. The MPC sees the slope $(f_c+a_s)/\varepsilon
 Settings to check when friction is on:
 
 - **`sqp.g_max` (inverse dynamics MPC).** This is the constraint violation above which the SQP line search only accepts steps that reduce the violation. With `sqpIteration: 1`, one step across the steep part of $\tanh(v/\varepsilon)$ leaves a small $\tau_f$ error in the RNEA equality. At `g_max: 1e-2` most steps were rejected and the UR5 reached only 10-20 % of a 0.5 Hz joint sine; at `g_max: 1.0` it tracks as with five iterations per cycle. The UR5 configurations use `1.0`.
-- **Generated libraries.** Set `recompileLibraries: true` after changing `rotorReflectedInertia`, or after turning `jointFriction` or its $k_c$ on or off. The friction coefficients themselves are parameters and need no recompilation.
+- **Generated libraries.** Set `recompileLibraries: true` after changing `armature`, or after turning `jointFriction` or its $k_c$ on or off. The friction coefficients themselves are parameters and need no recompilation.
 - **No friction.** Omit the parameters or use zeros. ROS 2 rejects an explicit empty list (`fc: []`).
 
 Example (UR5, the values of its MuJoCo model: `armature`, `frictionloss`, `damping`):
 
 ```yaml
 model_settings:
-  rotorReflectedInertia: [0.02, 0.02, 0.02, 0.02, 0.02, 0.02]  # [kg m^2]
+  armature: [0.02, 0.02, 0.02, 0.02, 0.02, 0.02]  # [kg m^2]
   jointFriction:
     coulombEpsilon: 0.01                         # [rad/s]
     fc: [0.05, 0.05, 0.05, 0.05, 0.05, 0.05]     # [Nm]

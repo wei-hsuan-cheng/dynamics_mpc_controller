@@ -170,13 +170,13 @@ forward_dynamics_mpc_controller:
         recompileLibraries: {
           type: bool,
           default_value: true,
-          description: "Force recompilation of generated CppAD libraries. Needed after changing rotorReflectedInertia or turning jointFriction (or its kc) on or off"
+          description: "Force recompilation of generated CppAD libraries. Needed after changing armature or turning jointFriction (or its kc) on or off"
         }
 
-        rotorReflectedInertia: {
+        armature: {
           type: double_array,
           default_value: [],
-          description: "Rotor inertia reflected to each joint [kg m^2], in the order of the Pinocchio model; added on the joint diagonal by RNEA, CRBA and ABA. Empty = none"
+          description: "Reflected inertia of each joint [kg m^2], in the order of the Pinocchio model; added on the joint diagonal by RNEA, CRBA and ABA. Empty = none"
         }
 
         # Joint friction, in the order of the Pinocchio model; an empty array = zero. Law:

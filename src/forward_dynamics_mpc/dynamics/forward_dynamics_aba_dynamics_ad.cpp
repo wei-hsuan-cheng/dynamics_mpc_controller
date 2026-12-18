@@ -44,7 +44,7 @@ ocs2::ad_vector_t ForwardDynamicsAbaDynamicsAD::systemFlowMap(
 
   const auto& model = pinocchio_interface_cpp_ad_.getModel();
   auto data = pinocchio_interface_cpp_ad_.getData();
-  // ABA includes the reflected rotor inertia (model.armature). tau_f: joint friction (joint_friction.hpp).
+  // ABA includes the reflected inertia (model.armature). tau_f: joint friction (joint_friction.hpp).
   const ocs2::ad_vector_t tau_f = computeJointFrictionTorque<ocs2::ad_scalar_t>(
     model, data, q, v, parameters, friction_load_dependent_);
   const ocs2::ad_vector_t tau_rigid_body = tau - tau_f;

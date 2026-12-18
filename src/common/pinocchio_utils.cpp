@@ -18,7 +18,7 @@ namespace dynamics_mpc_controller::pinocchio_utils
 ocs2::PinocchioInterface createPinocchioInterface(
   const std::string& robotUrdfPath,
   const std::vector<std::string>& jointsToRemove,
-  const std::vector<double>& rotorReflectedInertia)
+  const std::vector<double>& armature)
 {
   const auto urdf_tree = urdf::parseURDFFile(robotUrdfPath);
   if (!urdf_tree) {
@@ -35,22 +35,22 @@ ocs2::PinocchioInterface createPinocchioInterface(
   }
 
   ocs2::PinocchioInterface interface = ocs2::getPinocchioInterfaceFromUrdfModel(std::move(model));
-  if (rotorReflectedInertia.empty()) {
+  if (armature.empty()) {
     return interface;
   }
 
   auto pinocchio_model = interface.getModel();
-  if (rotorReflectedInertia.size() != static_cast<std::size_t>(pinocchio_model.nv)) {
+  if (armature.size() != static_cast<std::size_t>(pinocchio_model.nv)) {
     throw std::invalid_argument(
-      "model_settings.rotorReflectedInertia must contain " + std::to_string(pinocchio_model.nv) +
-      " values, got " + std::to_string(rotorReflectedInertia.size()) + ".");
+      "model_settings.armature must contain " + std::to_string(pinocchio_model.nv) +
+      " values, got " + std::to_string(armature.size()) + ".");
   }
-  for (std::size_t i = 0; i < rotorReflectedInertia.size(); ++i) {
-    if (!std::isfinite(rotorReflectedInertia[i]) || rotorReflectedInertia[i] < 0.0) {
+  for (std::size_t i = 0; i < armature.size(); ++i) {
+    if (!std::isfinite(armature[i]) || armature[i] < 0.0) {
       throw std::invalid_argument(
-        "model_settings.rotorReflectedInertia must be finite and non-negative.");
+        "model_settings.armature must be finite and non-negative.");
     }
-    pinocchio_model.armature(static_cast<Eigen::Index>(i)) = rotorReflectedInertia[i];
+    pinocchio_model.armature(static_cast<Eigen::Index>(i)) = armature[i];
   }
   return ocs2::PinocchioInterface(pinocchio_model, interface.getUrdfModelPtr());
 }

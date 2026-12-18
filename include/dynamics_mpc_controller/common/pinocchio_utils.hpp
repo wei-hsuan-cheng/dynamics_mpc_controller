@@ -9,12 +9,12 @@
 namespace dynamics_mpc_controller::pinocchio_utils
 {
 
-// rotorReflectedInertia: rotor inertia reflected to each joint [kg m^2], in the order of the Pinocchio model; empty =
+// armature: reflected inertia of each joint [kg m^2], in the order of the Pinocchio model; empty =
 // none. It goes into model.armature, which Pinocchio's RNEA, CRBA and ABA add on the joint diagonal.
 ocs2::PinocchioInterface createPinocchioInterface(
   const std::string& robotUrdfPath,
   const std::vector<std::string>& jointsToRemove,
-  const std::vector<double>& rotorReflectedInertia);
+  const std::vector<double>& armature);
 
 }  // namespace dynamics_mpc_controller::pinocchio_utils
 

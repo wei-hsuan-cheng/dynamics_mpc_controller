@@ -4,7 +4,7 @@ ROS 2 controller package for fixed-base inverse/forward dynamics MPC using [OCS2
 
 - The inverse dynamics MPC formulation uses [`pinocchio::rnea()`](./src/inverse_dynamics_mpc/constraint/inverse_dynamics_rnea_with_ee_wrench_constraint_cppad.cpp#L66) as state-input equality constraint.
 - The forward dynamics MPC formulation uses [`pinocchio::aba()`](./src/forward_dynamics_mpc/dynamics/forward_dynamics_aba_dynamics_ad.cpp#L51) as system dynamics model.
-- Both can include the reflected rotor inertia and joint friction (`rotorReflectedInertia`, `jointFriction`; zero by default), see [drivetrain model](./docs/dynamics_mpc_formulation.md#drivetrain-reflected-inertia-and-joint-friction).
+- Both can include the reflected inertia and joint friction (`armature`, `jointFriction`; zero by default), see [drivetrain model](./docs/dynamics_mpc_formulation.md#drivetrain-reflected-inertia-and-joint-friction).
 
 This is the **ROS 2 Jazzy** branch (Ubuntu 24.04, ros2_control 4.x, Pinocchio 4). The Humble version is on `humble`.
 

@@ -289,7 +289,7 @@ void InverseDynamicsMpcInterface::setupPinocchio(const Params& parameters)
     pinocchio_utils::createPinocchioInterface(
       parameters.paths.urdfFile,
       remove_joint_names,
-      parameters.ocs2.task.model_settings.rotorReflectedInertia));
+      parameters.ocs2.task.model_settings.armature));
 
   const auto& model = pinocchio_interface_ptr_->getModel();
   if (model.nq != model.nv) {

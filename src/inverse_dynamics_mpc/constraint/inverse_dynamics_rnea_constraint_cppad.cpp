@@ -53,7 +53,7 @@ ocs2::ad_vector_t InverseDynamicsRneaConstraintCppAd::constraintFunction(
 
   const auto& model = pinocchio_interface_cpp_ad_.getModel();
   auto data = pinocchio_interface_cpp_ad_.getData();
-  // RNEA includes the reflected rotor inertia (model.armature). tau_f: joint friction (joint_friction.hpp).
+  // RNEA includes the reflected inertia (model.armature). tau_f: joint friction (joint_friction.hpp).
   const ocs2::ad_vector_t rnea_tau = pinocchio::rnea(model, data, q, v, a);
   const ocs2::ad_vector_t tau_f = computeJointFrictionTorque<ocs2::ad_scalar_t>(
     model, data, q, v, parameters, friction_load_dependent_);

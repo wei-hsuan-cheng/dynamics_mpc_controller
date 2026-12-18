@@ -106,10 +106,10 @@ inverse_dynamics_mpc_controller:
         model_settings:
           recompileLibraries: true
 
-          ##### Drivetrain: rotor inertia reflected to each joint and joint friction #####
-          # Values of the MuJoCo model (joint armature, frictionloss, damping). Friction law:
+          ##### Drivetrain: reflected inertia and joint friction #####
+          # Values of the MuJoCo model (armature, frictionloss, damping). Friction law:
           # tau_f = (fc + kc*|g|)*tanh(v/eps) + fv*v + as*exp(-(v/vs)^2)*tanh(v/eps)
-          rotorReflectedInertia: [0.02, 0.02, 0.02, 0.02, 0.02, 0.02] # [kg m^2]
+          armature: [0.02, 0.02, 0.02, 0.02, 0.02, 0.02] # [kg m^2]
           jointFriction:
             coulombEpsilon: 0.01 # [rad/s]
             fc: [0.05, 0.05, 0.05, 0.05, 0.05, 0.05] # Coulomb [Nm]
@@ -381,10 +381,10 @@ forward_dynamics_mpc_controller:
         model_settings:
           recompileLibraries: true
 
-          ##### Drivetrain: rotor inertia reflected to each joint and joint friction #####
-          # Values of the MuJoCo model (joint armature, frictionloss, damping). Friction law:
+          ##### Drivetrain: reflected inertia and joint friction #####
+          # Values of the MuJoCo model (armature, frictionloss, damping). Friction law:
           # tau_f = (fc + kc*|g|)*tanh(v/eps) + fv*v + as*exp(-(v/vs)^2)*tanh(v/eps)
-          rotorReflectedInertia: [0.02, 0.02, 0.02, 0.02, 0.02, 0.02] # [kg m^2]
+          armature: [0.02, 0.02, 0.02, 0.02, 0.02, 0.02] # [kg m^2]
           jointFriction:
             coulombEpsilon: 0.05 # [rad/s]; friction is in the integrated dynamics here, 0.01 is too stiff for sqp.dt
             fc: [0.05, 0.05, 0.05, 0.05, 0.05, 0.05] # Coulomb [Nm]
