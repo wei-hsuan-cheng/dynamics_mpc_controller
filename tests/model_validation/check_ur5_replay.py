@@ -7,6 +7,7 @@ Requires MuJoCo, NumPy, PyYAML and Pillow; it does not require ROS.
 import argparse
 import json
 from pathlib import Path
+import subprocess
 import xml.etree.ElementTree as ET
 
 import mujoco
@@ -19,6 +20,7 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('prefix', type=Path)
     parser.add_argument('--render', action='store_true')
+    parser.add_argument('--video', action='store_true', help='Save a measured-state replay MP4; requires ffmpeg')
     args = parser.parse_args()
     root = Path(__file__).resolve().parents[2]
     prefix = args.prefix
@@ -42,7 +44,7 @@ def main():
     max_contacts = 0
     checked = 0
     for row in rows:
-        if row['phase'] not in ('joint', 'ee'):
+        if row['phase'] == 'settle':
             continue
         data.qpos[:] = row['q']
         data.qvel[:] = row['v']
@@ -58,10 +60,11 @@ def main():
     result = dict(checked_states=checked, max_fk_position_difference_m=max_position_error,
                   max_fk_rotation_matrix_difference=max_rotation_error,
                   max_replay_contacts=max_contacts, wall_and_box_absent=True,
-                  floor_visual_only=True, mpc_collision_costs_disabled=True)
+                  floor_visual_only=True, mpc_collision_costs_disabled=True,
+                  includes_transients=True)
     Path(str(prefix) + '_replay_check.json').write_text(json.dumps(result, indent=2) + '\n')
     print(json.dumps(result, indent=2))
-    if not args.render:
+    if not args.render and not args.video:
         return
     renderer = mujoco.Renderer(model, height=480, width=640)
     camera = mujoco.MjvCamera()
@@ -70,7 +73,11 @@ def main():
     image = Image.new('RGB', (1280, 1010), 'white')
     draw = ImageDraw.Draw(image)
     draw.text((20, 10), 'Free-space measured-state replay: no wall or box (not a re-simulation)', fill='black')
-    for k, (phase, seconds) in enumerate([('joint', 1), ('joint', 7), ('ee', 1), ('ee', 7)]):
+    phases = [phase for phase in ('joint', 'ee') if any(r['phase'] == phase for r in rows)]
+    summary = json.loads(Path(str(prefix) + '_summary.json').read_text())
+    period = 1 / summary['frequency_hz']
+    panels = [(phase, seconds) for phase in phases for seconds in (period / 4, 3 * period / 4)]
+    for k, (phase, seconds) in enumerate(panels):
         subset = [row for row in rows if row['phase'] == phase]
         row = min(subset, key=lambda r: abs(r['t'] - subset[0]['t'] - seconds))
         data.qpos[:] = row['q']
@@ -78,8 +85,32 @@ def main():
         renderer.update_scene(data, camera)
         x, y = (k % 2) * 640, 35 + (k // 2) * 485
         image.paste(Image.fromarray(renderer.render()), (x, y))
-        draw.text((x + 15, y + 10), f'{phase.upper()} motion: +{seconds} s', fill='white')
-    image.save(str(prefix) + '_replay.png')
+        draw.text((x + 15, y + 10), f'{phase.upper()} motion: +{row["t"] - subset[0]["t"]:.2f} s', fill='white')
+    if args.render:
+        image.save(str(prefix) + '_replay.png')
+    if args.video:
+        samples = [row for row in rows if row['phase'] != 'settle']
+        times = np.asarray([row['t'] for row in samples])
+        positions = np.asarray([row['q'] for row in samples])
+        encoder = subprocess.Popen(['ffmpeg', '-y', '-loglevel', 'error', '-f', 'rawvideo',
+            '-pix_fmt', 'rgb24', '-s', '640x480', '-r', '30', '-i', '-', '-c:v', 'libx264',
+            '-pix_fmt', 'yuv420p', '-crf', '20', str(prefix) + '_replay.mp4'], stdin=subprocess.PIPE)
+        try:
+            for stamp in np.arange(times[0], times[-1], 1 / 30):
+                data.qpos[:] = [np.interp(stamp, times, positions[:, j]) for j in range(6)]
+                mujoco.mj_forward(model, data)
+                renderer.update_scene(data, camera)
+                frame = Image.fromarray(renderer.render())
+                label = samples[max(0, np.searchsorted(times, stamp) - 1)]['phase']
+                overlay = ImageDraw.Draw(frame)
+                overlay.rectangle((0, 0, 640, 24), fill='black')
+                overlay.text((10, 6), f'Measured-state replay | {label} | +{stamp - times[0]:.2f} s', fill='white')
+                encoder.stdin.write(frame.tobytes())
+        finally:
+            encoder.stdin.close()
+            code = encoder.wait()
+        if code:
+            raise RuntimeError('ffmpeg failed')
     renderer.close()
 
 

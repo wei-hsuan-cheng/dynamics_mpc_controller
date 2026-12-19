@@ -66,6 +66,7 @@ Full details about the dynamics mpc formulation (model/cost/constraint/solver/et
 The single-UR5 example uses the identified link inertias and drivetrain from the December 17, 2026 identification session.
 Its MuJoCo model reproduces that session's perturbed plant, rather than copying the fitted inertias into the plant.
 See [UR5 identified model and motion checks](./docs/ur5_identified_model.md) for the parameter sources, results, and test commands.
+The single-UR5 ID example uses joint PD with MPC feedback-policy gains disabled; see [PD-only tuning and tracking checks](./docs/ur5_pd_tracking.md).
 
 Single `ur5` example:
 ```bash

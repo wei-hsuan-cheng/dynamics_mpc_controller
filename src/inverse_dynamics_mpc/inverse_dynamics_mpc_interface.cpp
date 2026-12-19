@@ -17,6 +17,8 @@
 #include <ocs2_core/constraint/LinearStateInputConstraint.h>
 #include <ocs2_core/integration/Integrator.h>
 #include <ocs2_core/integration/SensitivityIntegrator.h>
+#include <ocs2_core/penalties/penalties/RelaxedBarrierPenalty.h>
+#include <ocs2_core/soft_constraint/StateInputSoftConstraint.h>
 #include <ocs2_oc/rollout/TimeTriggeredRollout.h>
 
 #include "dynamics_mpc_controller/common/constraint/dynamic_obstacle_soft_constraint.hpp"
@@ -601,8 +603,28 @@ void InverseDynamicsMpcInterface::setupOptimalControlProblem(const Params& param
       static_cast<Eigen::Index>(inverse_dynamics_model_.wrenchOffset()), 6) = wrench_upper;
   }
 
+  // SQP's default QP path does not enforce inequality rows. Keep them for
+  // diagnostics and explicitly penalize bounds using OCS2's standard wrapper.
+  const auto add_limit = [&](const std::string& name,
+                             std::unique_ptr<ocs2::StateInputConstraint> constraint) {
+    if (parameters.ocs2.mpc.solverType == "sqp") {
+      const double mu = sqp_settings_.inequalityConstraintMu;
+      const double delta = sqp_settings_.inequalityConstraintDelta;
+      if (!std::isfinite(mu) || mu <= 0.0 || !std::isfinite(delta) || delta <= 0.0) {
+        throw std::runtime_error("SQP limit penalties require positive finite inequalityConstraintMu/Delta.");
+      }
+      problem_.softConstraintPtr->add(
+        name + "Penalty",
+        std::make_unique<ocs2::StateInputSoftConstraint>(
+          std::unique_ptr<ocs2::StateInputConstraint>(constraint->clone()),
+          std::make_unique<ocs2::RelaxedBarrierPenalty>(
+            ocs2::RelaxedBarrierPenalty::Config{mu, delta})));
+    }
+    problem_.inequalityConstraintPtr->add(name, std::move(constraint));
+  };
+
   if (input_limits_active_) {
-    problem_.inequalityConstraintPtr->add(
+    add_limit(
       "inputLimits",
       createInputBoxConstraint(
         inverse_dynamics_model_.stateDim(),
@@ -632,7 +654,7 @@ void InverseDynamicsMpcInterface::setupOptimalControlProblem(const Params& param
   state_upper_bounds_.tail(static_cast<Eigen::Index>(n)) = velocity_upper;
 
   if (state_limits.jointPosition.activate) {
-    problem_.inequalityConstraintPtr->add(
+    add_limit(
       "jointPositionLimits",
       createStateSubvectorBoxConstraint(
         inverse_dynamics_model_.inputDim(),
@@ -642,7 +664,7 @@ void InverseDynamicsMpcInterface::setupOptimalControlProblem(const Params& param
         position_upper));
   }
   if (state_limits.jointVelocity.activate) {
-    problem_.inequalityConstraintPtr->add(
+    add_limit(
       "jointVelocityLimits",
       createStateSubvectorBoxConstraint(
         inverse_dynamics_model_.inputDim(),

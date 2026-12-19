@@ -147,7 +147,7 @@ inverse_dynamics_mpc_controller:
           constraintPenaltyInitialValue: 20.0
           constraintPenaltyIncreaseRate: 2.0
           preComputeRiccatiTerms: true
-          useFeedbackPolicy: true
+          useFeedbackPolicy: false # joint PD supplies fast feedback
           strategy: LINE_SEARCH
           lineSearch:
             minStepLength: 1e-2
@@ -163,15 +163,16 @@ inverse_dynamics_mpc_controller:
           costTol: 1e-4
           g_max: 1.0 # line search: 1e-2 rejects most steps with Coulomb friction (steep tanh) and one iteration per cycle
           g_min: 1e-6
-          inequalityConstraintMu: 0.1
-          inequalityConstraintDelta: 5.0
+          # Explicit input/state limit soft costs in the ID interface; not hard bounds.
+          inequalityConstraintMu: 0.01
+          inequalityConstraintDelta: 0.01
           enableLogging: true
           projectStateInputEqualityConstraints: true
           extractProjectionMultiplier: true
           printSolverStatistics: false
           printSolverStatus: false
           printLinesearch: false
-          useFeedbackPolicy: true
+          useFeedbackPolicy: false # planned torque plus lowLevelPDFeedback below
           integratorType: RK4
           threadPriority: 50
           logFilePath: /tmp/ocs2/sqp_log/
@@ -207,10 +208,10 @@ inverse_dynamics_mpc_controller:
         inputCost:
           R:
             jointAcceleration:
-              scaling: 1.0e-1
+              scaling: 1.0e-4 # faster target response; limits remain separately penalized
               diagonal: [1.0, 1.0, 1.0, 1.0, 1.0, 1.0]
             jointTorque:
-              scaling: 1.0e-4
+              scaling: 1.0e-6
               diagonal: [1.0, 1.0, 1.0, 1.0, 1.0, 1.0]
             eeWrench:
               scaling: 10.0
@@ -230,6 +231,7 @@ inverse_dynamics_mpc_controller:
 
         inputLimits:
           activate: true
+          # SQP uses sqp.inequalityConstraintMu/Delta, not these legacy penalty fields.
           mu: 1.0e-2
           delta: 1.0e-2
           jointAcceleration:
@@ -249,8 +251,9 @@ inverse_dynamics_mpc_controller:
             upperBound: [6.283185307, 6.283185307, 6.283185307, 6.283185307, 6.283185307, 6.283185307]
           jointVelocity:
             activate: true
-            lowerBound: [-3.15, -3.15, -3.15, -3.2, -3.2, -3.2]
-            upperBound: [3.15, 3.15, 3.15, 3.2, 3.2, 3.2]
+            # Planned-speed margin below URDF rates for soft-bound/PD transients.
+            lowerBound: [-2.0, -2.0, -2.0, -2.0, -2.0, -2.0]
+            upperBound: [2.0, 2.0, 2.0, 2.0, 2.0, 2.0]
 
         ##### Tracked moving obstacles (dynamics_mpc_controller/TrackedObstacleArray), as a vision tracker
         ##### publishes them: spheres with a pose and a velocity, predicted over the horizon. On top of
@@ -290,8 +293,9 @@ inverse_dynamics_mpc_controller:
 
     lowLevelPDFeedback:
       activate: true
-      jointKp: [25.0, 25.0, 25.0, 16.0, 16.0, 16.0]
-      jointKd: [10.0, 10.0, 10.0, 8.0, 8.0, 8.0]
+      # Track the interpolated policy at MRT rate; not the upstream target directly.
+      jointKp: [75.0, 100.0, 60.0, 25.0, 25.0, 16.0]
+      jointKd: [12.0, 15.0, 12.0, 8.0, 8.0, 8.0]
 
     wrenchEstimation:
       activate: true
@@ -309,7 +313,7 @@ inverse_dynamics_mpc_controller:
     numeric:
       statusLogPeriod: 2.0
       targetTimeout: 0.2
-      commandSmoothingAlpha: 1.0
+      commandSmoothingAlpha: 0.5 # light torque smoothing (about 1 ms at 1 kHz MRT)
 
     holdCurrentPosition:
       alwaysHold: false

@@ -1,5 +1,7 @@
 # UR5 Identified Model
 
+The model-transfer measurements below precede the subsequent [PD-only tracking retune](./ur5_pd_tracking.md), which documents the current ID gains, costs and SQP limit handling.
+
 ## Parameter Sources
 
 The single-UR5 example uses the `dynamics_identification` session `robots/ur5/ur5_arm/runs/full_20261217/`.
@@ -13,7 +15,7 @@ The identification repository and its archived results are unchanged.
 
 The fitted URDF inertias are about each link's COM, expressed in that link's axes; the inertial `rpy` is zero.
 The MuJoCo plant retains its original principal-inertia frame rotations.
-Joint transforms, visual/collision geometry, limits, control gains, costs and solver settings are unchanged.
+The model transfer itself preserved joint transforms, visual/collision geometry, limits, control gains, costs and solver settings.
 The shared MuJoCo defaults and dual-UR5 example are unchanged.
 
 The MuJoCo plant uses armature `0.022`, damping `0.18` and friction loss `0.055` on each joint.
@@ -34,7 +36,7 @@ Link-inertia and armature changes require regeneration, not just a YAML reload.
 Measured on December 19, 2026, in the `ros_jazzy` container after a clean Release build.
 The figure and table below are end-to-end free-space tests: published `/mpc_targets` commands, MPC, effort control, MuJoCo dynamics, and measured `/joint_states`.
 They do not use optimized states as measurements.
-Tests used a 100 Hz MPC request and unchanged controller gains and non-collision costs.
+Tests used the `31ce6b6` configuration, a 100 Hz MPC request and unchanged controller gains and non-collision costs at that checkpoint.
 Test-only fixtures remove the wall and box from both the URDF and MuJoCo scene, disable MPC collision costs and their hard-stop checks, and make the floor visual-only.
 No moving-obstacle publisher was running.
 The production scene and controller YAML are unchanged by the free-space fixtures.
