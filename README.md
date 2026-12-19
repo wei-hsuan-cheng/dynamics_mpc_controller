@@ -63,6 +63,10 @@ Full details about the dynamics mpc formulation (model/cost/constraint/solver/et
 
 ## Run MuJoCo Example
 
+The single-UR5 example uses the identified link inertias and drivetrain from the December 17, 2026 identification session.
+Its MuJoCo model reproduces that session's perturbed plant, rather than copying the fitted inertias into the plant.
+See [UR5 identified model and motion checks](./docs/ur5_identified_model.md) for the parameter sources, results, and test commands.
+
 Single `ur5` example:
 ```bash
 ros2 launch dynamics_mpc_controller ur5.launch.py \

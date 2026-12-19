@@ -121,19 +121,12 @@ $\varepsilon$ is `coulombEpsilon`. The MPC sees the slope $(f_c+a_s)/\varepsilon
 Settings to check when friction is on:
 
 - **`sqp.g_max` (inverse dynamics MPC).** This is the constraint violation above which the SQP line search only accepts steps that reduce the violation. With `sqpIteration: 1`, one step across the steep part of $\tanh(v/\varepsilon)$ leaves a small $\tau_f$ error in the RNEA equality. At `g_max: 1e-2` most steps were rejected and the UR5 reached only 10-20 % of a 0.5 Hz joint sine; at `g_max: 1.0` it tracks as with five iterations per cycle. The UR5 configurations use `1.0`.
-- **Generated libraries.** Set `recompileLibraries: true` after changing `armature`, or after turning `jointFriction` or its $k_c$ on or off. The friction coefficients themselves are parameters and need no recompilation.
+- **Generated libraries.** Set `recompileLibraries: true` after changing URDF inertials or `armature`, or after turning `jointFriction` or its $k_c$ on or off. The friction coefficients themselves are parameters and need no recompilation.
 - **No friction.** Omit the parameters or use zeros. ROS 2 rejects an explicit empty list (`fc: []`).
 
-Example (UR5, the values of its MuJoCo model: `armature`, `frictionloss`, `damping`):
-
-```yaml
-model_settings:
-  armature: [0.02, 0.02, 0.02, 0.02, 0.02, 0.02]  # [kg m^2]
-  jointFriction:
-    coulombEpsilon: 0.01                         # [rad/s]
-    fc: [0.05, 0.05, 0.05, 0.05, 0.05, 0.05]     # [Nm]
-    fv: [0.2, 0.2, 0.2, 0.2, 0.2, 0.2]           # [Nm/(rad/s)]
-```
+The single-UR5 example's fitted values are in [ros2_controllers.yaml](../config/ur5/ros2_controllers.yaml).
+The MPC and simulated plant intentionally have different parameters: the MPC uses the fit, while MuJoCo uses the plant on which identification was performed.
+See [UR5 identified model](./ur5_identified_model.md) for provenance and motion-test results.
 
 ## Inverse Dynamics MPC
 

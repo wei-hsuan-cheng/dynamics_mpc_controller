@@ -107,13 +107,16 @@ inverse_dynamics_mpc_controller:
           recompileLibraries: true
 
           ##### Drivetrain: reflected inertia and joint friction #####
-          # Values of the MuJoCo model (armature, frictionloss, damping). Friction law:
+          # Identified joint-side values: UR5 full_20261217/final/drivetrain.yaml.
           # tau_f = (fc + kc*|g|)*tanh(v/eps) + fv*v + as*exp(-(v/vs)^2)*tanh(v/eps)
-          armature: [0.02, 0.02, 0.02, 0.02, 0.02, 0.02] # [kg m^2]
+          armature: [0.03950083713878627, 0.002921463723002393, 0.023427381507830303,
+                     0.024324480624783443, 0.02146520111731761, 0.02186125833375814] # [kg m^2]
           jointFriction:
             coulombEpsilon: 0.01 # [rad/s]
-            fc: [0.05, 0.05, 0.05, 0.05, 0.05, 0.05] # Coulomb [Nm]
-            fv: [0.2, 0.2, 0.2, 0.2, 0.2, 0.2] # viscous [Nm/(rad/s)]
+            fc: [0.05505176125942487, 0.05540323994663562, 0.05527094990209451,
+                 0.05509270125428674, 0.05505003797180893, 0.05500060975614974] # Coulomb [Nm]
+            fv: [0.1798247352596907, 0.20271923643854167, 0.1791537671426482,
+                 0.17972699088839467, 0.1798186650960352, 0.1799913830389481] # viscous [Nm/(rad/s)]
             kc: [0.0, 0.0, 0.0, 0.0, 0.0, 0.0] # load-dependent Coulomb [-]
             as: [0.0, 0.0, 0.0, 0.0, 0.0, 0.0] # Stribeck amplitude [Nm]
             vs: [0.2, 0.2, 0.2, 0.2, 0.2, 0.2] # Stribeck velocity [rad/s]
@@ -382,13 +385,16 @@ forward_dynamics_mpc_controller:
           recompileLibraries: true
 
           ##### Drivetrain: reflected inertia and joint friction #####
-          # Values of the MuJoCo model (armature, frictionloss, damping). Friction law:
+          # Identified joint-side values: UR5 full_20261217/final/drivetrain.yaml.
           # tau_f = (fc + kc*|g|)*tanh(v/eps) + fv*v + as*exp(-(v/vs)^2)*tanh(v/eps)
-          armature: [0.02, 0.02, 0.02, 0.02, 0.02, 0.02] # [kg m^2]
+          armature: [0.03950083713878627, 0.002921463723002393, 0.023427381507830303,
+                     0.024324480624783443, 0.02146520111731761, 0.02186125833375814] # [kg m^2]
           jointFriction:
             coulombEpsilon: 0.05 # [rad/s]; friction is in the integrated dynamics here, 0.01 is too stiff for sqp.dt
-            fc: [0.05, 0.05, 0.05, 0.05, 0.05, 0.05] # Coulomb [Nm]
-            fv: [0.2, 0.2, 0.2, 0.2, 0.2, 0.2] # viscous [Nm/(rad/s)]
+            fc: [0.05505176125942487, 0.05540323994663562, 0.05527094990209451,
+                 0.05509270125428674, 0.05505003797180893, 0.05500060975614974] # Coulomb [Nm]
+            fv: [0.1798247352596907, 0.20271923643854167, 0.1791537671426482,
+                 0.17972699088839467, 0.1798186650960352, 0.1799913830389481] # viscous [Nm/(rad/s)]
             kc: [0.0, 0.0, 0.0, 0.0, 0.0, 0.0] # load-dependent Coulomb [-]
             as: [0.0, 0.0, 0.0, 0.0, 0.0, 0.0] # Stribeck amplitude [Nm]
             vs: [0.2, 0.2, 0.2, 0.2, 0.2, 0.2] # Stribeck velocity [rad/s]
