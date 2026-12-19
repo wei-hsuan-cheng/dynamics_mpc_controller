@@ -1,4 +1,6 @@
 <mujoco model="ur5_body">
+  <!-- Plant from UR5 full_20261217/model_error_report.json, not the fitted inertials.
+       Do not apply model_error_10pct.yaml again: this plant already includes that perturbation. -->
   <body name="ur_arm_base_link">
     <body name="ur_arm_base_link_inertia" quat="6.12323399574e-17 0 0 1">
       <inertial pos="0 0 0.5" mass="4.0" diaginertia="0.00443333156 0.00443333156 0.0072" />
@@ -20,8 +22,8 @@
             quat="6.12323399574e-17 0 0 1" />
 
       <body name="ur_arm_shoulder_link" pos="0 0 0.089159">
-        <inertial pos="0 0 0" mass="3.7" diaginertia="0.01497235234439 0.01497235234439 0.01040625" />
-        <joint name="ur_arm_shoulder_pan_joint" class="arm_joint" axis="0 0 1" range="-6.28318530718 6.28318530718" />
+        <inertial pos="0.00738432916 0.00738432916 0.00738432916" mass="4.07" diaginertia="0.01347511711 0.01347511711 0.009365625" />
+        <joint name="ur_arm_shoulder_pan_joint" class="arm_joint" axis="0 0 1" range="-6.28318530718 6.28318530718" armature="0.022" damping="0.18" frictionloss="0.055" />
         <geom name="ur_arm_shoulder_visual_verbindung"
               class="visualgeom"
               type="mesh"
@@ -46,11 +48,11 @@
               quat="6.12323399574e-17 0 0 1" />
 
         <body name="ur_arm_upper_arm_link" quat="0.707106781187 0.707106781187 0 0">
-          <inertial pos="-0.2125 0 0.136"
+          <inertial pos="-0.199518445 0.01298155497 0.148981555"
                     quat="0.707106781187 0 0.707106781187 0"
-                    mass="8.393"
-                    diaginertia="0.1338857818623325 0.1338857818623325 0.0151074" />
-          <joint name="ur_arm_shoulder_lift_joint" class="arm_joint" axis="0 0 1" range="-6.28318530718 6.28318530718" />
+                    mass="9.2323"
+                    diaginertia="0.1204972037 0.1204972037 0.01359666" />
+          <joint name="ur_arm_shoulder_lift_joint" class="arm_joint" axis="0 0 1" range="-6.28318530718 6.28318530718" armature="0.022" damping="0.18" frictionloss="0.055" />
           <geom name="ur_arm_upper_arm_visual_verbindung"
                 class="visualgeom"
                 type="mesh"
@@ -96,11 +98,11 @@
                 quat="0.5 0.5 -0.5 -0.5" />
 
           <body name="ur_arm_forearm_link" pos="-0.425 0 0">
-            <inertial pos="-0.196125 0 0.0165"
+            <inertial pos="-0.1840329917 0.01209200826 0.02859200826"
                       quat="0.707106781187 0 0.707106781187 0"
-                      mass="2.275"
-                      diaginertia="0.03121679102890359 0.03121679102890359 0.004095" />
-            <joint name="ur_arm_elbow_joint" class="arm_joint" axis="0 0 1" range="-3.14159265359 3.14159265359" />
+                      mass="2.5025"
+                      diaginertia="0.02809511193 0.02809511193 0.0036855" />
+            <joint name="ur_arm_elbow_joint" class="arm_joint" axis="0 0 1" range="-3.14159265359 3.14159265359" armature="0.022" damping="0.18" frictionloss="0.055" />
             <geom name="ur_arm_forearm_visual_blau"
                   class="visualgeom"
                   type="mesh"
@@ -144,8 +146,8 @@
                   quat="0.5 0.5 -0.5 -0.5" />
 
             <body name="ur_arm_wrist_1_link" pos="-0.39225 0 0.10915">
-              <inertial pos="0 0 0" mass="1.219" diaginertia="0.0020138887777775 0.0020138887777775 0.0021942" />
-              <joint name="ur_arm_wrist_1_joint" class="arm_joint" axis="0 0 1" range="-6.28318530718 6.28318530718" />
+              <inertial pos="0.005051814201 0.005051814201 0.005051814201" mass="1.3409" diaginertia="0.0018124999 0.0018124999 0.00197478" />
+              <joint name="ur_arm_wrist_1_joint" class="arm_joint" axis="0 0 1" range="-6.28318530718 6.28318530718" armature="0.022" damping="0.18" frictionloss="0.055" />
               <geom name="ur_arm_wrist_1_visual_scheibe"
                     class="visualgeom"
                     type="mesh"
@@ -174,8 +176,8 @@
                     quat="0.707106781187 0.707106781187 0 0" />
 
               <body name="ur_arm_wrist_2_link" pos="0 -0.09465 0" quat="0.707106781187 0.707106781187 0 0">
-                <inertial pos="0 0 0" mass="1.219" diaginertia="0.0018310388509175 0.0018310388509175 0.0021942" />
-                <joint name="ur_arm_wrist_2_joint" class="arm_joint" axis="0 0 1" range="-6.28318530718 6.28318530718" />
+                <inertial pos="0.004901104705 0.004901104705 0.004901104705" mass="1.3409" diaginertia="0.001647934966 0.001647934966 0.00197478" />
+                <joint name="ur_arm_wrist_2_joint" class="arm_joint" axis="0 0 1" range="-6.28318530718 6.28318530718" armature="0.022" damping="0.18" frictionloss="0.055" />
                 <geom name="ur_arm_wrist_2_visual_scheibe"
                       class="visualgeom"
                       type="mesh"
@@ -200,8 +202,8 @@
                       pos="0 0 -0.095" />
 
                 <body name="ur_arm_wrist_3_link" pos="0 0.0823 0" quat="0.707106781187 -0.707106781187 0 0">
-                  <inertial pos="0 0 -0.01525" mass="0.1879" diaginertia="8.062472608343e-05 8.062472608343e-05 0.0001321171875" />
-                  <joint name="ur_arm_wrist_3_joint" class="arm_joint" axis="0 0 1" range="-6.28318530718 6.28318530718" />
+                  <inertial pos="0.00279400369 0.00279400369 -0.01245599631" mass="0.20669" diaginertia="0.00007256225348 0.00007256225348 0.0001189054687" />
+                  <joint name="ur_arm_wrist_3_joint" class="arm_joint" axis="0 0 1" range="-6.28318530718 6.28318530718" armature="0.022" damping="0.18" frictionloss="0.055" />
                   <geom name="ur_arm_wrist_3_visual_rohr"
                         class="visualgeom"
                         type="mesh"
