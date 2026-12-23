@@ -15,7 +15,6 @@
 
 #include "dynamics_mpc_controller/common/controller_utils.hpp"
 #include "dynamics_mpc_controller/diagnostics/mpc_policy_publisher.hpp"
-#include "dynamics_mpc_controller/estimation/momentum_observer_wrench_estimator.hpp"
 #include "dynamics_mpc_controller/forward_dynamics_mpc/target/ee_motion_tracking_target.hpp"
 #include "dynamics_mpc_controller/forward_dynamics_mpc/target/joint_tracking_target.hpp"
 #include "dynamics_mpc_controller/visualization/performance_visualization.hpp"
@@ -93,16 +92,6 @@ controller_interface::CallbackReturn ForwardDynamicsMpcController::on_configure(
   realtime_mpc_observation_publisher_ =
     std::make_shared<realtime_tools::RealtimePublisher<ocs2_msgs::msg::MpcObservation>>(
       mpc_observation_publisher_);
-  wrench_estimate_publisher_.reset();
-  realtime_wrench_estimate_publisher_.reset();
-  if (parameters_.wrenchEstimation.publish) {
-    wrench_estimate_publisher_ = get_node()->create_publisher<geometry_msgs::msg::WrenchStamped>(
-      parameters_.topics.estimated_ee_wrench_topic,
-      rclcpp::SensorDataQoS());
-    realtime_wrench_estimate_publisher_ =
-      std::make_shared<realtime_tools::RealtimePublisher<geometry_msgs::msg::WrenchStamped>>(
-        wrench_estimate_publisher_);
-  }
 
   mpc_policy_publisher_.reset();
   if (parameters_.policyPublishing.publish) {
@@ -227,7 +216,6 @@ bool ForwardDynamicsMpcController::configure_mpc_ocs2()
   }
   low_level_pd_kp_ = vector_t::Zero(static_cast<Eigen::Index>(model.jointDim()));
   low_level_pd_kd_ = vector_t::Zero(static_cast<Eigen::Index>(model.jointDim()));
-  estimated_ee_wrench_ = vector_t::Zero(6);
 
   low_level_pd_feedback_active_ = parameters_.lowLevelPDFeedback.activate;
   if (low_level_pd_feedback_active_) {
@@ -250,34 +238,6 @@ bool ForwardDynamicsMpcController::configure_mpc_ocs2()
     RCLCPP_INFO(
       get_node()->get_logger(),
       "[ForwardDynamicsMpcController] low-level PD torque feedback is active.");
-  }
-
-  wrench_estimator_.reset();
-  if (parameters_.wrenchEstimation.activate) {
-    try {
-      estimation::MomentumObserverWrenchEstimatorSettings settings;
-      settings.observer_gains = toEigenVector(parameters_.wrenchEstimation.observerGains);
-      settings.velocity_filter_cutoff_hz = parameters_.wrenchEstimation.velocityFilterCutoffHz;
-      settings.torque_bias = toEigenVector(parameters_.wrenchEstimation.torqueBias);
-      settings.joint_torque_std_dev =
-        toEigenVector(parameters_.wrenchEstimation.jointTorqueStdDev);
-      settings.damping_min = parameters_.wrenchEstimation.dampingMin;
-      settings.damping_high = parameters_.wrenchEstimation.dampingHigh;
-      settings.sigma_min_threshold = parameters_.wrenchEstimation.sigmaMinThreshold;
-      settings.relative_projection_error_threshold =
-        parameters_.wrenchEstimation.relativeProjectionErrorThreshold;
-      wrench_estimator_ = std::make_unique<estimation::MomentumObserverWrenchEstimator>(
-        interface_->getPinocchioInterface().getModel(),
-        model.endEffectorFrameId(),
-        interface_->getJointFriction(),
-        std::move(settings));
-    } catch (const std::exception& e) {
-      RCLCPP_ERROR(
-        get_node()->get_logger(),
-        "[ForwardDynamicsMpcController] failed to configure wrench estimator: %s",
-        e.what());
-      return false;
-    }
   }
 
   performance_visualizer_.reset();
@@ -356,13 +316,6 @@ controller_interface::CallbackReturn ForwardDynamicsMpcController::configure_har
         "[ForwardDynamicsMpcController] each joint requires effort command plus position and velocity states.");
       return controller_interface::CallbackReturn::ERROR;
     }
-    if (parameters_.wrenchEstimation.activate &&
-        joint_hw.state.count(hardware_interface::HW_IF_EFFORT) == 0) {
-      RCLCPP_ERROR(
-        logger,
-        "[ForwardDynamicsMpcController] wrench estimation requires an effort state for every joint.");
-      return controller_interface::CallbackReturn::ERROR;
-    }
 
     robot_hardware_interfaces_[body_name].emplace(joint_name, std::move(joint_hw));
   }
@@ -380,24 +333,6 @@ controller_interface::CallbackReturn ForwardDynamicsMpcController::on_activate(
 
   const vector_t q = current_position_vector();
   const vector_t v = current_velocity_vector();
-  estimated_ee_wrench_.setZero();
-  wrench_publish_elapsed_ = 0.0;
-  observer_residual_norm_ = 0.0;
-  jacobian_sigma_min_ = 0.0;
-  jacobian_condition_number_ = 0.0;
-  relative_projection_error_ = 0.0;
-  wrench_estimate_valid_ = false;
-  if (wrench_estimator_) {
-    try {
-      wrench_estimator_->reset(q, v, current_effort_vector());
-    } catch (const std::exception& e) {
-      RCLCPP_ERROR(
-        get_node()->get_logger(),
-        "[ForwardDynamicsMpcController] failed to reset wrench estimator: %s",
-        e.what());
-      return controller_interface::CallbackReturn::ERROR;
-    }
-  }
   const vector_t tau_nonlinear = interface_->computeNonlinearEffects(q, v);
   last_input_ = tau_nonlinear;
   last_tau_command_ = tau_nonlinear;
@@ -550,8 +485,6 @@ controller_interface::CallbackReturn ForwardDynamicsMpcController::on_deactivate
 
   // Hold robot
   apply_hold_command();
-  wrench_estimate_valid_ = false;
-  wrench_publish_elapsed_ = 0.0;
   robot_hardware_interfaces_.clear();
 
   RCLCPP_INFO(get_node()->get_logger(), "[ForwardDynamicsMpcController] deactivated");
@@ -728,19 +661,6 @@ controller_interface::return_type ForwardDynamicsMpcController::update_and_write
   const rclcpp::Time& time,
   const rclcpp::Duration& period)
 {
-  const double period_sec = period.seconds();
-  update_wrench_estimate(period_sec);
-  if (parameters_.wrenchEstimation.activate && parameters_.wrenchEstimation.publish &&
-      realtime_wrench_estimate_publisher_ &&
-      std::isfinite(period_sec) && period_sec > 0.0) {
-    wrench_publish_elapsed_ += period_sec;
-    const double publish_period = 1.0 / parameters_.wrenchEstimation.publishRate;
-    if (wrench_publish_elapsed_ >= publish_period) {
-      publish_wrench_estimate(time);
-      wrench_publish_elapsed_ = std::fmod(wrench_publish_elapsed_, publish_period);
-    }
-  }
-
   const SystemObservation observation = build_observation(get_node()->now().seconds());
   publish_mpc_observation(observation);
 
@@ -1164,63 +1084,9 @@ bool ForwardDynamicsMpcController::policy_performance_is_acceptable(
     performance.inequalityConstraintsSSE <= validation.maxInequalityConstraintsSSE);
 }
 
-void ForwardDynamicsMpcController::update_wrench_estimate(double period_sec)
-{
-  wrench_estimate_valid_ = false;
-  if (!parameters_.wrenchEstimation.activate || !wrench_estimator_) {
-    return;
-  }
-
-  try {
-    const auto& estimate = wrench_estimator_->update(
-      current_position_vector(),
-      current_velocity_vector(),
-      current_effort_vector(),
-      period_sec);
-    estimated_ee_wrench_ = estimate.wrench;
-    observer_residual_norm_ = estimate.observer_residual_norm;
-    jacobian_sigma_min_ = estimate.jacobian_sigma_min;
-    jacobian_condition_number_ = estimate.jacobian_condition_number;
-    relative_projection_error_ = estimate.relative_projection_error;
-    wrench_estimate_valid_ = estimate.valid;
-
-    if (!wrench_estimate_valid_) {
-      RCLCPP_WARN_THROTTLE(
-        get_node()->get_logger(),
-        *get_node()->get_clock(),
-        status_log_period_ms_,
-        "[ForwardDynamicsMpcController] wrench estimate invalid | residual=%.3e Nm, sigmaMin=%.3e, condition=%.3e, relativeProjectionError=%.3e.",
-        observer_residual_norm_,
-        jacobian_sigma_min_,
-        jacobian_condition_number_,
-        relative_projection_error_);
-    }
-  } catch (const std::exception& e) {
-    RCLCPP_WARN_THROTTLE(
-      get_node()->get_logger(),
-      *get_node()->get_clock(),
-      status_log_period_ms_,
-      "[ForwardDynamicsMpcController] end-effector wrench estimation failed: %s",
-      e.what());
-  }
-}
-
 void ForwardDynamicsMpcController::publish_mpc_observation(const SystemObservation& observation)
 {
   controller_utils::publishMpcObservation(observation, realtime_mpc_observation_publisher_);
-}
-
-void ForwardDynamicsMpcController::publish_wrench_estimate(const rclcpp::Time& stamp)
-{
-  if (!wrench_estimate_valid_ || !realtime_wrench_estimate_publisher_) {
-    return;
-  }
-
-  controller_utils::publishWrenchEstimate(
-    stamp,
-    parameters_.ocs2.task.model_information.endEffectorFrame,
-    estimated_ee_wrench_,
-    realtime_wrench_estimate_publisher_);
 }
 
 ForwardDynamicsMpcController::vector_t ForwardDynamicsMpcController::current_position_vector() const
@@ -1237,14 +1103,6 @@ ForwardDynamicsMpcController::vector_t ForwardDynamicsMpcController::current_vel
     interface_->getForwardDynamicsMpcModel().dofNames(),
     robot_hardware_interfaces_,
     hardware_interface::HW_IF_VELOCITY);
-}
-
-ForwardDynamicsMpcController::vector_t ForwardDynamicsMpcController::current_effort_vector() const
-{
-  return controller_utils::readStateVector(
-    interface_->getForwardDynamicsMpcModel().dofNames(),
-    robot_hardware_interfaces_,
-    hardware_interface::HW_IF_EFFORT);
 }
 
 }  // namespace dynamics_mpc_controller

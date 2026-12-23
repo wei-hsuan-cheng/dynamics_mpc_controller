@@ -5,6 +5,12 @@ repositories:
       url: https://github.com/wei-hsuan-cheng/mujoco_ros2_control.git
       version: jazzy
 
+    # end-effector wrench estimate, a controller next to the MPC
+    dynamics_mpc_controller_dependencies/external_force_estimator:
+      type: git
+      url: https://github.com/wei-hsuan-cheng/external_force_estimator.git
+      version: main
+
     # ocs2 stack
     dynamics_mpc_controller_dependencies/ocs2_ros2:
       type: git

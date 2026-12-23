@@ -113,7 +113,7 @@ $$
 $$
 
 $f_c$ is Coulomb, $k_c$ load-dependent, $f_v$ viscous friction, and $a_s, v_s$ are the Stribeck amplitude and speed.
-All values default to zero, which gives the model without friction. The momentum-observer wrench estimator subtracts the same $\tau_f$ from the measured torque.
+All values default to zero, which gives the model without friction. The momentum observer of [external_force_estimator](https://github.com/wei-hsuan-cheng/external_force_estimator), which runs next to the MPC, subtracts the same $\tau_f$ from the measured torque; its `armature` and `jointFriction` parameters repeat the MPC's.
 The breakaway torque at rest is not modeled, because $\tau_f(0)=0$.
 
 $\varepsilon$ is `coulombEpsilon`. The MPC sees the slope $(f_c+a_s)/\varepsilon$ at rest. In the forward dynamics MPC this slope is inside the integrated dynamics, so it needs a larger $\varepsilon$ for the same `sqp.dt`.

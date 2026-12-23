@@ -215,6 +215,11 @@ def main():
     parser.add_argument('--controller-manager', default='/controller_manager')
     parser.add_argument('--robot-description-topic', default='/robot_description')
     parser.add_argument('--controller-name', default='inverse_dynamics_mpc_controller')
+    parser.add_argument(
+        '--estimator-name',
+        default='',
+        help='External force estimator controller activated with the MPC; empty or none = none.',
+    )
     parser.add_argument('--timeout', type=float, default=120.0)
     parser.add_argument(
         '--use-mujoco-sim',
@@ -253,6 +258,8 @@ def main():
     active_controller_list = [
         args.controller_name,
     ]
+    if args.estimator_name not in ('', 'none'):
+        active_controller_list.append(args.estimator_name)
     
     inactive_controller_list = [
     ]

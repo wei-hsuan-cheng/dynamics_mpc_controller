@@ -8,7 +8,6 @@
 #include <utility>
 #include <vector>
 
-#include <geometry_msgs/msg/wrench_stamped.hpp>
 #include <ocs2_core/Types.h>
 #include <ocs2_mpc/SystemObservation.h>
 #include <ocs2_msgs/msg/mpc_observation.hpp>
@@ -95,12 +94,6 @@ void logHoldCommand(
 void publishMpcObservation(
   const ocs2::SystemObservation& observation,
   const std::shared_ptr<realtime_tools::RealtimePublisher<ocs2_msgs::msg::MpcObservation>>& publisher);
-
-void publishWrenchEstimate(
-  const rclcpp::Time& stamp,
-  const std::string& frameId,
-  const vector_t& wrench,
-  const std::shared_ptr<realtime_tools::RealtimePublisher<geometry_msgs::msg::WrenchStamped>>& publisher);
 
 }  // namespace dynamics_mpc_controller::controller_utils
 

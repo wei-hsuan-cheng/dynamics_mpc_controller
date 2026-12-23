@@ -87,6 +87,7 @@ ros2 launch dynamics_mpc_controller dual_ur5.launch.py \
 Useful launch args:
 ```bash
 mpcControllerName:=inverse_dynamics_mpc_controller | forward_dynamics_mpc_controller
+externalForceEstimator:=momentum_observer | none # EE wrench estimator next to the MPC
 mujoco_headless:=false | true
 mujoco_real_time_factor:=1.0 # double
 mujoco_publish_rate:=100.0 # double
@@ -101,7 +102,7 @@ ros2 topic echo /mpc_targets
 ros2 topic echo /mpc_observation
 ros2 topic echo /mpc_policy
 
-# Momemtum observed-based external EE wrench estimation
+# External EE wrench from the momentum observer of external_force_estimator
 ros2 topic echo /estimated_ee_wrench
 
 # Tracked moving obstacles (inverse dynamics MPC), and what the MPC sees of them

@@ -11,6 +11,9 @@ controller_manager:
     forward_dynamics_mpc_controller:
       type: dynamics_mpc_controller/ForwardDynamicsMpcController
 
+    momentum_observer:
+      type: external_force_estimator/MomentumObserverController
+
 /**:
   ros__parameters:
     ocs2:
@@ -276,7 +279,6 @@ inverse_dynamics_mpc_controller:
 
     topics:
       target_trajectories_topic: "$(var targetTrajectoriesTopic)"
-      estimated_ee_wrench_topic: "$(var estimatedEeWrenchTopic)"
       mpc_observation_topic: "$(var mpcObservationTopic)"
       mpc_policy_topic: "$(var mpcPolicyTopic)"
 
@@ -290,22 +292,6 @@ inverse_dynamics_mpc_controller:
                 25.0, 25.0, 25.0, 16.0, 16.0, 16.0]
       jointKd: [10.0, 10.0, 10.0, 8.0, 8.0, 8.0,
                 10.0, 10.0, 10.0, 8.0, 8.0, 8.0]
-
-    wrenchEstimation:
-      activate: true
-      publish: true
-      observerGains: [100.0, 100.0, 100.0, 100.0, 100.0, 100.0,
-                      100.0, 100.0, 100.0, 100.0, 100.0, 100.0]
-      velocityFilterCutoffHz: 100.0
-      torqueBias: [0.0, 0.0, 0.0, 0.0, 0.0, 0.0,
-                   0.0, 0.0, 0.0, 0.0, 0.0, 0.0]
-      jointTorqueStdDev: [1.0, 1.0, 1.0, 1.0, 1.0, 1.0,
-                          1.0, 1.0, 1.0, 1.0, 1.0, 1.0]
-      dampingMin: 0.01
-      dampingHigh: 0.5
-      sigmaMinThreshold: 0.001
-      relativeProjectionErrorThreshold: 0.3
-      publishRate: 50.0
 
     numeric:
       statusLogPeriod: 2.0
@@ -546,7 +532,6 @@ forward_dynamics_mpc_controller:
 
     topics:
       target_trajectories_topic: "$(var targetTrajectoriesTopic)"
-      estimated_ee_wrench_topic: "$(var estimatedEeWrenchTopic)"
       mpc_observation_topic: "$(var mpcObservationTopic)"
       mpc_policy_topic: "$(var mpcPolicyTopic)"
 
@@ -560,22 +545,6 @@ forward_dynamics_mpc_controller:
                 25.0, 25.0, 25.0, 16.0, 16.0, 16.0]
       jointKd: [10.0, 10.0, 10.0, 8.0, 8.0, 8.0,
                 10.0, 10.0, 10.0, 8.0, 8.0, 8.0]
-
-    wrenchEstimation:
-      activate: true
-      publish: true
-      observerGains: [100.0, 100.0, 100.0, 100.0, 100.0, 100.0,
-                      100.0, 100.0, 100.0, 100.0, 100.0, 100.0]
-      velocityFilterCutoffHz: 100.0
-      torqueBias: [0.0, 0.0, 0.0, 0.0, 0.0, 0.0,
-                   0.0, 0.0, 0.0, 0.0, 0.0, 0.0]
-      jointTorqueStdDev: [1.0, 1.0, 1.0, 1.0, 1.0, 1.0,
-                          1.0, 1.0, 1.0, 1.0, 1.0, 1.0]
-      dampingMin: 0.01
-      dampingHigh: 0.5
-      sigmaMinThreshold: 0.001
-      relativeProjectionErrorThreshold: 0.3
-      publishRate: 50.0
 
     numeric:
       statusLogPeriod: 2.0
@@ -662,3 +631,47 @@ forward_dynamics_mpc_controller:
       arm2_wrist_3_joint:
         command_interfaces: [effort]
         state_interfaces: [position, velocity, effort]
+
+momentum_observer:
+  ros__parameters:
+    update_rate: $(var mrtFreq)
+
+    # Generalized momentum observer of the end-effector wrench (external_force_estimator), next to the MPC: it claims
+    # the joint states only. The drivetrain is the MPC model's (model_settings of inverse_dynamics_mpc_controller), as
+    # the effort state is the motor torque.
+    urdfFile: "$(var urdfFile)"
+    jointNames:
+      - ur_arm1_shoulder_pan_joint
+      - ur_arm1_shoulder_lift_joint
+      - ur_arm1_elbow_joint
+      - ur_arm1_wrist_1_joint
+      - ur_arm1_wrist_2_joint
+      - ur_arm1_wrist_3_joint
+      - ur_arm2_shoulder_pan_joint
+      - ur_arm2_shoulder_lift_joint
+      - ur_arm2_elbow_joint
+      - ur_arm2_wrist_1_joint
+      - ur_arm2_wrist_2_joint
+      - ur_arm2_wrist_3_joint
+    endEffectorFrame: "ur_arm1_tool0"
+    armature: [0.02, 0.02, 0.02, 0.02, 0.02, 0.02, 0.02, 0.02, 0.02, 0.02, 0.02, 0.02] # [kg m^2]
+    jointFriction:
+      coulombEpsilon: 0.01 # [rad/s]
+      fc: [0.05, 0.05, 0.05, 0.05, 0.05, 0.05, 0.05, 0.05, 0.05, 0.05, 0.05, 0.05] # Coulomb [Nm]
+      fv: [0.2, 0.2, 0.2, 0.2, 0.2, 0.2, 0.2, 0.2, 0.2, 0.2, 0.2, 0.2] # viscous [Nm/(rad/s)]
+      kc: [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0] # load-dependent Coulomb [-]
+      as: [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0] # Stribeck amplitude [Nm]
+      vs: [0.2, 0.2, 0.2, 0.2, 0.2, 0.2, 0.2, 0.2, 0.2, 0.2, 0.2, 0.2] # Stribeck velocity [rad/s]
+
+    observerGains: [100.0, 100.0, 100.0, 100.0, 100.0, 100.0, 100.0, 100.0, 100.0, 100.0, 100.0, 100.0]
+    velocityFilterCutoffHz: 100.0
+    torqueBias: [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0]
+    jointTorqueStdDev: [1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0]
+    dampingMin: 0.01
+    dampingHigh: 0.5
+    sigmaMinThreshold: 0.001
+    relativeProjectionErrorThreshold: 0.3
+
+    publish: true
+    topic: "$(var estimatedEeWrenchTopic)"
+    publishRate: 50.0

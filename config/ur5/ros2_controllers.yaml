@@ -11,6 +11,9 @@ controller_manager:
     forward_dynamics_mpc_controller:
       type: dynamics_mpc_controller/ForwardDynamicsMpcController
 
+    momentum_observer:
+      type: external_force_estimator/MomentumObserverController
+
 /**:
   ros__parameters:
     ocs2:
@@ -283,7 +286,6 @@ inverse_dynamics_mpc_controller:
 
     topics:
       target_trajectories_topic: $(var targetTrajectoriesTopic)
-      estimated_ee_wrench_topic: $(var estimatedEeWrenchTopic)
       mpc_observation_topic: $(var mpcObservationTopic)
       mpc_policy_topic: $(var mpcPolicyTopic)
 
@@ -296,19 +298,6 @@ inverse_dynamics_mpc_controller:
       # Track the interpolated policy at MRT rate; not the upstream target directly.
       jointKp: [75.0, 100.0, 60.0, 25.0, 25.0, 16.0]
       jointKd: [12.0, 15.0, 12.0, 8.0, 8.0, 8.0]
-
-    wrenchEstimation:
-      activate: true
-      publish: true
-      observerGains: [100.0, 100.0, 100.0, 100.0, 100.0, 100.0]
-      velocityFilterCutoffHz: 100.0
-      torqueBias: [0.0, 0.0, 0.0, 0.0, 0.0, 0.0]
-      jointTorqueStdDev: [1.0, 1.0, 1.0, 1.0, 1.0, 1.0]
-      dampingMin: 0.01
-      dampingHigh: 0.5
-      sigmaMinThreshold: 0.001
-      relativeProjectionErrorThreshold: 0.3
-      publishRate: 50.0
 
     numeric:
       statusLogPeriod: 2.0
@@ -510,7 +499,6 @@ forward_dynamics_mpc_controller:
 
     topics:
       target_trajectories_topic: $(var targetTrajectoriesTopic)
-      estimated_ee_wrench_topic: $(var estimatedEeWrenchTopic)
       mpc_observation_topic: $(var mpcObservationTopic)
       mpc_policy_topic: $(var mpcPolicyTopic)
 
@@ -522,19 +510,6 @@ forward_dynamics_mpc_controller:
       activate: false
       jointKp: [25.0, 25.0, 25.0, 16.0, 16.0, 16.0]
       jointKd: [10.0, 10.0, 10.0, 8.0, 8.0, 8.0]
-
-    wrenchEstimation:
-      activate: true
-      publish: true
-      observerGains: [100.0, 100.0, 100.0, 100.0, 100.0, 100.0]
-      velocityFilterCutoffHz: 100.0
-      torqueBias: [0.0, 0.0, 0.0, 0.0, 0.0, 0.0]
-      jointTorqueStdDev: [1.0, 1.0, 1.0, 1.0, 1.0, 1.0]
-      dampingMin: 0.01
-      dampingHigh: 0.5
-      sigmaMinThreshold: 0.001
-      relativeProjectionErrorThreshold: 0.3
-      publishRate: 50.0
 
     numeric:
       statusLogPeriod: 2.0
@@ -588,3 +563,44 @@ forward_dynamics_mpc_controller:
       arm_wrist_3_joint:
         command_interfaces: [effort]
         state_interfaces: [position, velocity, effort]
+
+momentum_observer:
+  ros__parameters:
+    update_rate: $(var mrtFreq)
+
+    # Generalized momentum observer of the end-effector wrench (external_force_estimator), next to the MPC: it claims
+    # the joint states only. The drivetrain is the MPC model's (model_settings of inverse_dynamics_mpc_controller), as
+    # the effort state is the motor torque.
+    urdfFile: $(var urdfFile)
+    jointNames:
+      - ur_arm_shoulder_pan_joint
+      - ur_arm_shoulder_lift_joint
+      - ur_arm_elbow_joint
+      - ur_arm_wrist_1_joint
+      - ur_arm_wrist_2_joint
+      - ur_arm_wrist_3_joint
+    endEffectorFrame: ur_arm_tool0
+    armature: [0.03950083713878627, 0.002921463723002393, 0.023427381507830303,
+               0.024324480624783443, 0.02146520111731761, 0.02186125833375814] # [kg m^2]
+    jointFriction:
+      coulombEpsilon: 0.01 # [rad/s]
+      fc: [0.05505176125942487, 0.05540323994663562, 0.05527094990209451,
+           0.05509270125428674, 0.05505003797180893, 0.05500060975614974] # Coulomb [Nm]
+      fv: [0.1798247352596907, 0.20271923643854167, 0.1791537671426482,
+           0.17972699088839467, 0.1798186650960352, 0.1799913830389481] # viscous [Nm/(rad/s)]
+      kc: [0.0, 0.0, 0.0, 0.0, 0.0, 0.0] # load-dependent Coulomb [-]
+      as: [0.0, 0.0, 0.0, 0.0, 0.0, 0.0] # Stribeck amplitude [Nm]
+      vs: [0.2, 0.2, 0.2, 0.2, 0.2, 0.2] # Stribeck velocity [rad/s]
+
+    observerGains: [100.0, 100.0, 100.0, 100.0, 100.0, 100.0]
+    velocityFilterCutoffHz: 100.0
+    torqueBias: [0.0, 0.0, 0.0, 0.0, 0.0, 0.0]
+    jointTorqueStdDev: [1.0, 1.0, 1.0, 1.0, 1.0, 1.0]
+    dampingMin: 0.01
+    dampingHigh: 0.5
+    sigmaMinThreshold: 0.001
+    relativeProjectionErrorThreshold: 0.3
+
+    publish: true
+    topic: $(var estimatedEeWrenchTopic)
+    publishRate: 50.0

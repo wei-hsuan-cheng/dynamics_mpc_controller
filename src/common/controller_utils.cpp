@@ -223,26 +223,4 @@ void publishMpcObservation(
   publisher->try_publish(msg);
 }
 
-void publishWrenchEstimate(
-  const rclcpp::Time& stamp,
-  const std::string& frameId,
-  const vector_t& wrench,
-  const std::shared_ptr<realtime_tools::RealtimePublisher<geometry_msgs::msg::WrenchStamped>>& publisher)
-{
-  if (!publisher || wrench.size() < 6) {
-    return;
-  }
-
-  geometry_msgs::msg::WrenchStamped msg;
-  msg.header.stamp = stamp;
-  msg.header.frame_id = frameId;
-  msg.wrench.force.x = wrench(0);
-  msg.wrench.force.y = wrench(1);
-  msg.wrench.force.z = wrench(2);
-  msg.wrench.torque.x = wrench(3);
-  msg.wrench.torque.y = wrench(4);
-  msg.wrench.torque.z = wrench(5);
-  publisher->try_publish(msg);
-}
-
 }  // namespace dynamics_mpc_controller::controller_utils
